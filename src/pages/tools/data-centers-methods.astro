@@ -8,7 +8,7 @@ import type { Tool } from '../../lib/types';
 // used for context, the limits, and the sources. noindex matches the tool.
 //
 // LIVING DOCUMENT: keep in step with analysis/model.py and web/template.html in
-// Papers/Ideas/Data center demand and emissions (README.md there has the same numbers).
+// Papers/Active Prep/Data center demand/data-center-demand (GitHub Sustainable-Solutions-Lab/data-center-demand; README.md there has the same numbers).
 const tool = (tools as Tool[]).find((t) => t.slug === 'data-centers') ?? null;
 
 const defaults = [
@@ -16,17 +16,21 @@ const defaults = [
   { k: 'Transportation', v: '28 TWh, +20%/yr', s: 'EV charging (about 20 TWh) plus rail. An order of magnitude, from EV stock growth in 2022 to 2025.' },
   { k: 'Industry', v: '1,224 TWh, +0.4%/yr', s: 'About 27% of demand (EIA retail industrial sales plus direct use).' },
   { k: 'Buildings', v: '3,034 TWh, +0.8%/yr', s: 'Homes and non-data-center commercial: the rest of Ember’s 4,532 TWh. Buildings and industry together grew 0.7%/yr over 2019 to 2025.' },
-  { k: 'Solar additions', v: '32.9 GW/yr, +18.9%/yr', s: 'Ember capacity: 2023 to 2025 average, and the log-linear trend in yearly additions over 2016 to 2025.' },
-  { k: 'Wind additions', v: '5.8 GW/yr, −3.2%/yr', s: 'Same method.' },
+  { k: 'Solar additions', v: '32.9 GW/yr, −8.9%/yr', s: 'Ember capacity, 2023 to 2025 average; then the steady rate that gives EIA’s AEO 2026 baseline 2026 to 2035 additions (204 GW). The 2016 to 2025 trend, +18.9%/yr, is a slider tick and a scenario.' },
+  { k: 'Wind additions', v: '5.8 GW/yr, +20.8%/yr', s: 'Same method: 188 GW over 2026 to 2035 in AEO 2026. The 2016 to 2025 trend is −3.2%/yr.' },
   { k: 'Nuclear', v: '+0.08 GW/yr', s: 'Ember capacity, 2020 to 2025.' },
   { k: 'Hydro, bioenergy, other renewables, imports', v: '−0.7%/yr', s: 'Ember generation, 2015 to 2025.' },
   { k: 'Coal retirements', v: '9.0 GW/yr', s: 'Ember capacity, 2020 to 2025 average net decline.' },
   { k: 'Gas retirements', v: '3 GW/yr', s: 'An order of magnitude from EIA-860. Ember reports net capacity only.' },
   { k: 'Highest use of existing gas plants', v: '60% capacity factor', s: 'Above this, new gas plants are built.' },
+  { k: 'Data-center growth matched by new clean power', v: '0%', s: 'Raise it to add solar and wind for new data-center load; 100% is a clean-only rule.' },
+  { k: 'Data-center growth served by on-site gas', v: '0%', s: 'Raise it to move new data-center load to gas units at the sites; simple-cycle turbines by default, methane not counted.' },
 ];
 
 const refs = [
-  { k: '2023-25 pace', v: '39 GW/yr', s: 'U.S. solar and wind added, 2023 to 2025 average (Ember).' },
+  { k: '2023-25 pace', v: '39 GW/yr', s: 'U.S. solar and wind added, 2023 to 2025 average (Ember). Close to the AEO 2026 default, so only the map marks it.' },
+  { k: 'AEO 2026', v: '39 GW/yr (22–53 in side cases)', s: 'EIA Annual Energy Outlook 2026 baseline, laws as of December 2025: 2026 to 2035 average solar and wind additions, all sectors (tables 9 and 16). The default.' },
+  { k: '2016-25 trend', v: '189 GW/yr in 2035', s: 'Solar additions growing 19%/yr and wind falling 3%/yr, their 2016 to 2025 trends, carried to 2035.' },
   { k: 'Net-Zero America', v: '55–60 GW/yr', s: 'Princeton (2021), high-electrification pathway, wind and solar through the 2020s.' },
   { k: 'IRA path', v: '64 GW/yr', s: 'Princeton REPEAT, the Inflation Reduction Act’s incentives before the 2025 budget law: about 46 GW/yr solar and 18 GW/yr wind.' },
   { k: 'NREL 100% clean by 2035', v: '110–240 GW/yr', s: 'NREL (2022): 40 to 90 GW/yr of solar plus 70 to 150 GW/yr of wind by about 2030, an annual rate rather than an average.' },
@@ -51,7 +55,7 @@ const p = 'font-size: 15px; line-height: 1.6; margin: 0 0 12px;';
     </div>
     <h1 class="font-serif text-ink" style="font-size: 34px; line-height: 1.12; letter-spacing: -0.01em; margin: 6px 0 12px;">The race between clean power and demand</h1>
     <p class="text-ink-2" style="font-size: 16px; line-height: 1.6; margin: 0 0 8px;">
-      <a href="/tools/data-centers" class="text-ink underline">The tool</a> is a first-pass annual energy balance of the U.S. power sector from 2025 to 2050. Demand grows by end use, clean generation grows by source, and fossil plants supply whatever demand is left. Two top-line sliders move every demand rate, or every clean rate, by the same amount, so the question is how fast clean power has to be built to keep up with demand, data centers above all, and still meet the national targets.
+      <a href="/tools/data-centers" class="text-ink underline">The tool</a> is a first-pass annual energy balance of the U.S. power sector from 2025 to 2050. Demand grows by end use, clean generation grows by source, and fossil plants supply whatever demand is left. Two top-line sliders move every demand rate, or every clean rate, by the same amount, so the question is how fast clean power has to be built to keep up with demand, data centers above all, and still keep pace with the national climate pledge. Two more settings change how new data-center load is met: by new clean power matched to it, or by gas units at the sites.
     </p>
 
     <h2 class="font-serif text-ink" style={h2}>Demand</h2>
@@ -81,6 +85,18 @@ const p = 'font-size: 15px; line-height: 1.6; margin: 0 0 12px;';
       The rates set the pace of building when building is needed. Once clean supply covers demand in a year, solar and wind are built only as far as needed to keep up with demand, so actual additions can fall below the planned path and little clean power is wasted. The top-line clean slider adds the same amount to the solar, wind and other-clean rates and reads as the average growth of planned clean generation, or as the planned solar and wind built per year, from 2025 to the year shown.
     </p>
 
+    <p class="text-ink-2" style={p}>
+      By default the additions follow EIA’s Annual Energy Outlook 2026 baseline, which reflects laws as of December 2025 and so the 2025 budget law’s phase-out of solar and wind tax credits. EIA adds 204 GW of solar and 188 GW of wind from 2025 to 2035, about 39 GW a year together, close to the 2023 to 2025 pace. Each source’s additions change at the steady rate that gives those totals, from its 2023 to 2025 level: solar −8.9%/yr and wind +20.8%/yr. EIA’s own path is lumpier, with solar additions falling sharply after 2028 and wind rising in the 2030s, and its side cases range from about 22 to 53 GW a year. The earlier default kept each source on its 2016 to 2025 trend (solar +19%/yr, wind −3%/yr), which reaches 189 GW a year of additions in 2035, about five times today’s pace; it remains a slider tick and a scenario.
+    </p>
+
+    <h2 class="font-serif text-ink" style={h2}>Data-center supply</h2>
+    <p class="text-ink-2" style={p}>
+      Two settings change how data-center growth since 2025 is met, each as a share of that growth. <i>Matched by new clean power</i> adds solar and wind, at the 2023 to 2025 mix of the two, equal to that share of the new grid-served load, matched over each year and built on top of the clean build. This is the effect of clean-power contracts that add new supply, or, at 100%, of a rule that new data centers use only new clean electricity. With data centers held flat, the matched supply goes too, so the emissions from data-center growth count it.
+    </p>
+    <p class="text-ink-2" style={p}>
+      <i>Served by on-site gas</i> moves that share of the new load off the grid to gas units at the data centers, as developers are doing to avoid waiting for grid connections. Cleanview tracked over 100 GW of such projects planned in late 2026, about 5 GW operating, mostly simple-cycle turbines and reciprocating engines rather than combined cycle. Their emissions count as power-sector emissions, at the heat rates of new units: aeroderivative turbines 9,447 Btu/kWh (0.50 t CO₂/MWh, EIA AEO2026 assumptions), lean-burn reciprocating engines 8,295 Btu/kWh (0.44 t, AEO2023, the last edition to list engines) and combined cycle 6,226 Btu/kWh (0.33 t), at 53.06 kg CO₂/MMBtu. The methane switch adds uncombusted methane from the units as CO₂e, with a 100-year warming potential of 29.8 (IPCC AR6, fossil methane): about 0.13 t CO₂e/MWh for lean-burn engines (EPA 40 CFR 98 subpart W, 0.52 kg CH₄/MMBtu) and about 0.001 t for turbines and combined cycle. Because the grid here meets any load it loses by cutting coal and gas together, moving load on site raises emissions only modestly; a grid whose marginal plant is combined-cycle gas would show a larger increase.
+    </p>
+
     <h2 class="font-serif text-ink" style={h2}>Fossil</h2>
     <p class="text-ink-2" style={p}>
       Coal and gas supply the demand that clean power and the remaining other fossil plants leave. When that is less than in 2025, coal and gas scale down together. When it is more, gas covers the increase: first the existing fleet runs harder, up to a 60% capacity factor, then new gas plants are built. Coal retires 9 GW a year and existing gas 3 GW a year.
@@ -91,11 +107,11 @@ const p = 'font-size: 15px; line-height: 1.6; margin: 0 0 12px;';
       Emissions are direct CO₂ from power plants, the basis of the U.S. greenhouse gas inventory and the NDC. Coal, gas and other fossil generation are multiplied by their 2025 intensities: EIA’s electric-power CO₂ by fuel divided by Ember’s generation, 1.02, 0.39 and 0.74 t CO₂/MWh. Solar, wind, nuclear, hydro and bioenergy count as zero. Their lifecycle emissions, from manufacturing, construction and fuel supply, are left out, as is methane leaked upstream of gas plants. The history is EIA’s electric-power CO₂: 2,412 Mt in 2005 and 1,485 Mt in 2025.
     </p>
     <p class="text-ink-2" style={p}>
-      The U.S. economy-wide NDC targets, 50 to 52% below 2005 by 2030 and 61 to 66% by 2035, are applied to the power sector one for one. That reading is lenient, because most pathways cut power faster than the rest of the economy. The goals of 100% clean electricity by 2035 and net zero by 2050 are shown as zero. The U.S. has since withdrawn from the Paris Agreement, so these serve as benchmarks.
+      The U.S. NDC targets, 50 to 52% below 2005 by 2030 and 61 to 66% by 2035, cover all greenhouse gases across the economy, and pathways that meet them cut power-sector emissions further than the rest. The benchmark here, the “NDC pathway,” is the power sector’s CO₂ cut in the High Ambition scenarios of a four-model study (Iyer and others, 2025, <i>Nature Communications</i>), which bring economy-wide emissions to 56 to 65% below 2005 in 2035. From the study’s source data, power falls 74 to 84% below 2005 by 2030 and 75 to 95% by 2035 (the paper’s text gives 73 to 95% for 2035); the tool uses the low end, 74% and 75%. Under the study’s current-policy scenario, written before the 2025 budget law, power fell 58 to 68% by 2030 and 60 to 76% by 2035. The U.S. has since withdrawn from the Paris Agreement, so these serve as benchmarks.
     </p>
 
     <h2 class="font-serif text-ink" style={h2}>Default inputs</h2>
-    <p class="text-ink-2" style={p}>The defaults are recent rates. Each slider marks them, and the reset button returns to them.</p>
+    <p class="text-ink-2" style={p}>The defaults are recent rates, except solar and wind, which follow EIA’s post-2025 outlook. Each slider marks them, and the reset button returns to them.</p>
     <dl style="margin: 0; display: grid; grid-template-columns: 1fr; gap: 10px;">
       {defaults.map((d) => (
         <div class="border-b border-rule pb-2.5">
@@ -107,7 +123,7 @@ const p = 'font-size: 15px; line-height: 1.6; margin: 0 0 12px;';
 
     <h2 class="font-serif text-ink" style={h2}>Published scenarios for context</h2>
     <p class="text-ink-2" style={p}>
-      Slider ticks and dotted lines on the map mark these. Build rates are solar plus wind GW a year. In the growth-rate units they are shown as the clean growth that build gives with the current mix. The accent-colored ticks are solved live for the current settings: the clean build that just meets the 2035 NDC (61% below 2005), the build at which clean supply equals demand in 2035, and the fastest data-center growth at which the current build still meets it. Sliders snap to a tick within 5% of their span. Once the clean slider is set on its NDC tick it stays there: moving demand re-solves the clean build that just meets the 2035 NDC, so the slider reads how fast clean power would need to grow.
+      Slider ticks and dotted lines on the map mark these. Build rates are solar plus wind GW a year. In the growth-rate units they are shown as the clean growth that build gives with the current mix. The accent-colored ticks are solved live for the current settings: the clean build that just meets the 2035 NDC pathway (75% below 2005), the build at which clean supply equals demand in 2035, and the fastest data-center growth at which the current build still meets it. Sliders snap to a tick within 5% of their span. Once the clean slider is set on its NDC tick it stays there: moving demand or the data-center supply settings re-solves the clean build that just meets the 2035 pathway, so the slider reads how fast clean power would need to grow.
     </p>
     <dl style="margin: 0; display: grid; grid-template-columns: 1fr; gap: 10px;">
       {refs.map((d) => (
@@ -123,7 +139,12 @@ const p = 'font-size: 15px; line-height: 1.6; margin: 0 0 12px;';
 
     <h2 class="font-serif text-ink" style={h2}>Reading the charts</h2>
     <p class="text-ink-2" style={p}>
-      The emissions chart shows history and the current scenario, with the targets as circles. Thin gray lines show the same settings with demand held at its 2025 level, or with no new clean capacity built; the scenario falls between them. A thinner dark line holds data centers at their 2025 level with the same clean build, and the shaded band between it and the scenario is the emissions from data-center growth (also the share in the last summary card). Filled circles mark the scenario in 2030, 2035 and 2050, and dashed circles the NDC targets. Two maps show emissions in 2030 and 2035 over a grid of the two top-line sliders. They share axes, the sliders' settings as averages from 2025 to 2035, so a point is the same settings in both. Red is above 2025 emissions and blue below, with the 2025 level as a solid line and each year's NDC as a dashed one.
+      The emissions chart shows history and the current scenario, with the targets as circles. Thin gray lines show the same settings with demand held at its 2025 level, or with no new clean capacity built; the scenario falls between them. A thinner dark line holds data centers at their 2025 level with the same clean build, and the shaded band between it and the scenario is the emissions from data-center growth (also the share in the last summary card). Filled circles mark the scenario in 2030, 2035 and 2050, and dashed circles the power-sector NDC pathway. Two maps show emissions in 2030 and 2035 over a grid of the two top-line sliders. They share axes, the sliders' settings as averages from 2025 to 2035, so a point is the same settings in both. Red is above 2025 emissions and blue below, with the 2025 level as a solid line and each year's NDC pathway as a dashed one (the 2030 pathway lies above the map's range).
+    </p>
+
+    <h2 class="font-serif text-ink" style={h2}>Using the tool</h2>
+    <p class="text-ink-2" style={p}>
+      The sentence under the title restates the current run in plain terms, and the scenario chips above the summary cards set common cases in one click: the defaults, clean build on its 2016 to 2025 trend, slower or faster data-center growth, a clean-only rule for new data centers, and half of data-center growth on on-site gas turbines. “Download data (CSV)” saves every year of the current run, with its settings in the file’s header. Cite as: Davis, S. J. (2026), <i>The race between clean power and demand</i> (interactive tool), Sustainable Solutions Lab, Stanford University.
     </p>
 
     <h2 class="font-serif text-ink" style={h2}>Limits</h2>
@@ -132,6 +153,7 @@ const p = 'font-size: 15px; line-height: 1.6; margin: 0 0 12px;';
       <li>The fossil rule stands in for dispatch. Coal and gas output does not respond to fuel prices.</li>
       <li>Retirements are fixed recent rates, not an age-based schedule.</li>
       <li>National only. Data-center siting, regional grids and transmission are not modeled.</li>
+      <li>Methane leaked upstream of gas plants and on-site units is not counted. On-site units run all year with no grid backup, and matched clean supply is matched over the year, not hour by hour.</li>
     </ul>
 
     <h2 class="font-serif text-ink" style={h2}>Sources</h2>
@@ -144,9 +166,12 @@ const p = 'font-size: 15px; line-height: 1.6; margin: 0 0 12px;';
       <li>Jenkins, J. D. and others. REPEAT Project analyses of the Inflation Reduction Act. Princeton ZERO Lab.</li>
       <li>Denholm, P. and others. Examining Supply-Side Options to Achieve 100% Clean Electricity by 2035. National Renewable Energy Laboratory (2022).</li>
       <li>Mai, T. and others. Electrification Futures Study: Scenarios of Electric Technology Adoption and Power Consumption for the United States. NREL/TP-6A20-71500 (2018).</li>
-      <li>U.S. Energy Information Administration. Annual Energy Outlook 2026, tables 4, 5 and 8.</li>
+      <li>U.S. Energy Information Administration. Annual Energy Outlook 2026, tables 4, 5, 8, 9 and 16, and Capital Cost and Performance Characteristics assumptions (2026); Annual Energy Outlook 2023 assumptions (reciprocating engines).</li>
+      <li>Iyer, G. and others. A multi-model study to inform the United States’ 2035 NDC. <i>Nature Communications</i> 16, 2025; source data at Zenodo, doi 10.5281/zenodo.14478883.</li>
+      <li>U.S. Environmental Protection Agency. 40 CFR 98, tables C-1 and W-7; AP-42, sections 3.1 and 3.2.</li>
+      <li>Cleanview. Behind-the-meter data centers tracker (2026).</li>
     </ul>
 
-    <p class="font-mono text-ink-4" style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; margin: 40px 0 0;">Status as of 22 November 2026 · unlisted while in development</p>
+    <p class="font-mono text-ink-4" style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; margin: 40px 0 0;">Status as of 1 December 2026 · unlisted while in development</p>
   </article>
 </BaseLayout>

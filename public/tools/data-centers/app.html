@@ -603,10 +603,14 @@ for (const c of CTL) {
     if (c.k !== "top_demand") anchorD = Object.assign({}, P);
     if (c.k !== "top_clean") anchorC = Object.assign({}, P);
   };
+  // Arrow keys step freely (a snap would pull every step back onto the tick); pointer drags snap.
+  let byKey = false;
+  inp.addEventListener("keydown", () => { byKey = true; });
+  inp.addEventListener("pointerdown", () => { byKey = false; });
   inp.addEventListener("input", () => {
     let v = +inp.value;
-    // snap: within 5% of the slider's span of a tick, take the tick's exact value
-    const tol = 0.05 * (c.max - c.min);
+    // snap: within 9% of the slider's span of a tick, take the tick's exact value (nearest tick wins)
+    const tol = byKey ? 0 : 0.09 * (c.max - c.min);
     let best = null;
     let bestLab = null;
     for (const [mv, lab] of c.cur || []) if (Math.abs(v - mv) < tol && (best === null || Math.abs(v - mv) < Math.abs(v - best))) { best = mv; bestLab = lab; }

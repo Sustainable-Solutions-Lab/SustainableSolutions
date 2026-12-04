@@ -13,7 +13,7 @@ const d = id ? (scholar as Record<string, { total: number | null; citations: { y
 const show = !!d && (d.total ?? 0) > 100 && d.citations.length > 1;
 ---
 {show && (
-  <div class="shrink-0" style={`width: ${width}px;`} title={`${d!.total!.toLocaleString('en-US')} citations on Google Scholar`}>
+  <a href={person.scholar_url} target="_blank" rel="noopener" class="shrink-0 block border-b-0 hover:opacity-70" style={`width: ${width}px;`} title={`${d!.total!.toLocaleString('en-US')} citations on Google Scholar (open profile)`}>
     <CitationChart citations={d!.citations} total={d!.total} />
-  </div>
+  </a>
 )}

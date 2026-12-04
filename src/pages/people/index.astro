@@ -47,17 +47,13 @@ const sections = [
 
 const visibleSections = sections.filter((s) => s.members.length > 0);
 
-// CIU splits into funded members (full cards, the director first, as the
-// lab lead is in Current) and self-funded collaborators (small cards, like
-// alumni). A role containing "Collaborator" in the People sheet marks the
-// latter; a role containing "Director" marks the unit's director.
-const isCollaborator = (p: Person) => /collaborator/i.test(p.role ?? '');
-const isDirector = (p: Person) => /director/i.test(p.role ?? '');
+// CIU splits by the People sheet's order column: rows with a number are
+// funded members (full cards, in sheet order, so the director sits first),
+// rows without one are self-funded collaborators (small cards, like alumni).
+const hasOrder = (p: Person) => p.order !== null && p.order !== undefined && String(p.order).trim() !== '';
 const ciuAll = sections.find((s) => s.id === 'ciu')!.members;
-const ciuFunded = ciuAll
-  .filter((p) => !isCollaborator(p))
-  .sort((a, b) => Number(isDirector(b)) - Number(isDirector(a)));
-const ciuCollaborators = ciuAll.filter(isCollaborator);
+const ciuFunded = ciuAll.filter(hasOrder).sort((a, b) => Number(a.order) - Number(b.order));
+const ciuCollaborators = ciuAll.filter((p) => !hasOrder(p));
 
 // Filter chips — only show chips for sections that actually have members.
 const filterChips = [

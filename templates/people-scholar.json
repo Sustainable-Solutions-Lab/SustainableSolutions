@@ -1440,5 +1440,93 @@
       }
     ],
     "fetched": "2026-12-04"
+  },
+  "aLzkJ68AAAAJ": {
+    "total": 217,
+    "citations": [
+      {
+        "year": 2024,
+        "count": 24
+      },
+      {
+        "year": 2025,
+        "count": 75
+      },
+      {
+        "year": 2026,
+        "count": 105
+      }
+    ],
+    "fetched": "2026-12-04"
+  },
+  "PrnlXSkAAAAJ": {
+    "total": 1399,
+    "citations": [
+      {
+        "year": 2011,
+        "count": 7
+      },
+      {
+        "year": 2012,
+        "count": 16
+      },
+      {
+        "year": 2013,
+        "count": 19
+      },
+      {
+        "year": 2014,
+        "count": 55
+      },
+      {
+        "year": 2015,
+        "count": 102
+      },
+      {
+        "year": 2016,
+        "count": 148
+      },
+      {
+        "year": 2017,
+        "count": 127
+      },
+      {
+        "year": 2018,
+        "count": 146
+      },
+      {
+        "year": 2019,
+        "count": 111
+      },
+      {
+        "year": 2020,
+        "count": 124
+      },
+      {
+        "year": 2021,
+        "count": 103
+      },
+      {
+        "year": 2022,
+        "count": 95
+      },
+      {
+        "year": 2023,
+        "count": 89
+      },
+      {
+        "year": 2024,
+        "count": 74
+      },
+      {
+        "year": 2025,
+        "count": 92
+      },
+      {
+        "year": 2026,
+        "count": 78
+      }
+    ],
+    "fetched": "2026-12-04"
   }
 }

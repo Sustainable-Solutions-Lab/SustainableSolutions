@@ -304,7 +304,7 @@ const destTotal = destCounts.reduce((a, b) => a + b, 0);
               {ciuCollaborators.length > 0 && (
                 <>
                   <p class="eyebrow mt-10 mb-4">COLLABORATORS</p>
-                  <ul class="grid sm:grid-cols-2 gap-4 list-none p-0">
+                  <ul class="grid grid-cols-1 sm:grid-cols-2 gap-4 list-none p-0">
                     {ciuCollaborators.map((person) => (
                       <li>
                         <PersonCard person={person} />
@@ -323,7 +323,7 @@ const destTotal = destCounts.reduce((a, b) => a + b, 0);
               ))}
             </ul>
           ) : (
-            <ul class="grid sm:grid-cols-2 gap-4 list-none p-0">
+            <ul class="grid grid-cols-1 sm:grid-cols-2 gap-4 list-none p-0">
               {members.map((person) => (
                 <li>
                   <PersonCard person={person} />

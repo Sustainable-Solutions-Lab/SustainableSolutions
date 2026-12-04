@@ -90,6 +90,13 @@ const currentPosition = (person.current_position ?? '').trim();
           </p>
         )
       }
+      {
+        !isAlum && currentPosition && (
+          <p class="text-ink-3 text-xs mt-2 font-mono uppercase tracking-wider truncate" style="line-height: 1;">
+            {currentPosition}
+          </p>
+        )
+      }
     </div>
   </div>
 </div>

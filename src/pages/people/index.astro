@@ -14,9 +14,8 @@ const currentSlugs = new Set(
 const cardable = (people as Person[]).filter(
   (p) => p.slug && !(p.status === 'alumni' && currentSlugs.has(p.slug)),
 );
-// The lab lead (order 1 in the People sheet) stays at the top; everyone
-// else runs alphabetically by surname, then first name. The sheet's other
-// order values no longer affect this page.
+// Base order: the lab lead (order 1) first, then alphabetical by surname.
+// The Current and CIU sections then re-sort by the sheet's order column.
 const surname = (n: string) => (n ?? '').trim().split(/\s+/).pop()!.toLowerCase();
 const isLead = (p: Person) => p.order === 1;
 const all = cardable.slice().sort((a, b) =>
@@ -31,7 +30,12 @@ const sections = [
   {
     id: 'current',
     label: 'Current',
-    members: all.filter((p) => p.status === 'current' && p.unit !== 'ciu'),
+    // Current members follow the People sheet's order column (lowest first);
+    // anyone without a number falls to the end, alphabetically.
+    members: all
+      .filter((p) => p.status === 'current' && p.unit !== 'ciu')
+      .slice()
+      .sort((a, b) => (Number(a.order) || 1e9) - (Number(b.order) || 1e9)),
   },
   {
     id: 'ciu',

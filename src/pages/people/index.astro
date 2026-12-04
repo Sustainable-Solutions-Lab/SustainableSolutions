@@ -91,8 +91,12 @@ for (let m = startYm; m <= nowYm; m++) months.push(m);
 const hcSeries = HC_CLASSES.map(() => months.map(() => 0));
 for (const r of rowsAll) {
   if (!r.joined_date) continue;
-  // Collaborators are honorary members - not part of the headcount.
-  if (/collaborator/i.test(r.role ?? '')) continue;
+  // Self-funded collaborators are honorary members, not part of the
+  // headcount. A sort-order number in the sheet marks a funded member
+  // (full card), who counts even with "Collaborator" in the role.
+  const ord = (r as any).order;
+  const funded = ord !== null && ord !== undefined && String(ord).trim() !== '';
+  if (/collaborator/i.test(r.role ?? '') && !funded) continue;
   const j = ym(r.joined_date);
   // Alumni without a left date recorded: count them through the present
   // (they were members until recently; sheet hygiene item).

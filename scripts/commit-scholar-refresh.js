@@ -22,6 +22,7 @@ const FILES = [
   'templates/scholar-master.json',
   'templates/external-pubs.json',
   'templates/journal-ranks.json',
+  'templates/people-scholar.json',
 ]
 
 function run(cmd, args, opts = {}) {

@@ -1,0 +1,19 @@
+---
+// Small annual-citation chart for a person's card, from their Google
+// Scholar profile (templates/people-scholar.json, refreshed monthly by
+// scripts/scrape-people-scholar.js). Shown only with >100 total citations.
+import CitationChart from './CitationChart.astro';
+import scholar from '../../templates/people-scholar.json';
+import type { Person } from '../lib/types';
+
+interface Props { person: Person; width?: number }
+const { person, width = 160 } = Astro.props;
+const id = /[?&]user=([\w-]+)/.exec(person.scholar_url ?? '')?.[1];
+const d = id ? (scholar as Record<string, { total: number | null; citations: { year: number; count: number }[] }>)[id] : undefined;
+const show = !!d && (d.total ?? 0) > 100 && d.citations.length > 1;
+---
+{show && (
+  <div class="shrink-0" style={`width: ${width}px;`} title={`${d!.total!.toLocaleString('en-US')} citations on Google Scholar`}>
+    <CitationChart citations={d!.citations} total={d!.total} />
+  </div>
+)}

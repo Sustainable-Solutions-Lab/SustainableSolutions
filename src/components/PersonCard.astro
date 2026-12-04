@@ -1,4 +1,5 @@
 ---
+import PersonCitations from './PersonCitations.astro';
 import type { Person } from '../lib/types';
 
 interface Props {
@@ -98,5 +99,6 @@ const currentPosition = (person.current_position ?? '').trim();
         )
       }
     </div>
+    <PersonCitations person={person} width={130} />
   </div>
 </div>

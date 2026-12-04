@@ -47,6 +47,18 @@ const sections = [
 
 const visibleSections = sections.filter((s) => s.members.length > 0);
 
+// CIU splits into funded members (full cards, the director first, as the
+// lab lead is in Current) and self-funded collaborators (small cards, like
+// alumni). A role containing "Collaborator" in the People sheet marks the
+// latter; a role containing "Director" marks the unit's director.
+const isCollaborator = (p: Person) => /collaborator/i.test(p.role ?? '');
+const isDirector = (p: Person) => /director/i.test(p.role ?? '');
+const ciuAll = sections.find((s) => s.id === 'ciu')!.members;
+const ciuFunded = ciuAll
+  .filter((p) => !isCollaborator(p))
+  .sort((a, b) => Number(isDirector(b)) - Number(isDirector(a)));
+const ciuCollaborators = ciuAll.filter(isCollaborator);
+
 // Filter chips — only show chips for sections that actually have members.
 const filterChips = [
   { id: 'all', label: 'All' },
@@ -276,7 +288,29 @@ const destTotal = destCounts.reduce((a, b) => a + b, 0);
           class="container-content pb-12"
         >
           <p class="eyebrow mb-4">{label.toUpperCase()}</p>
-          {isActive ? (
+          {id === 'ciu' ? (
+            <>
+              <ul class="flex flex-col gap-4 list-none p-0">
+                {ciuFunded.map((person) => (
+                  <li>
+                    <ActiveMemberCard person={person} />
+                  </li>
+                ))}
+              </ul>
+              {ciuCollaborators.length > 0 && (
+                <>
+                  <p class="eyebrow mt-10 mb-4">COLLABORATORS</p>
+                  <ul class="grid sm:grid-cols-2 gap-4 list-none p-0">
+                    {ciuCollaborators.map((person) => (
+                      <li>
+                        <PersonCard person={person} />
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </>
+          ) : isActive ? (
             <ul class="flex flex-col gap-4 list-none p-0">
               {members.map((person) => (
                 <li>

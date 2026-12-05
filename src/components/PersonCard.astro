@@ -37,6 +37,12 @@ const detailHref = isExternal
   ? (person.personal_url || null)
   : `/people/${person.slug}`;
 const isAlum = person.status === 'alumni';
+const isIncoming = person.status === 'incoming';
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const joining = (() => {
+  const m = /^(\d{4})-(\d{2})/.exec(person.joined_date ?? '');
+  return m ? `${MONTHS[+m[2] - 1]} ${m[1]}` : '';
+})();
 const currentPosition = (person.current_position ?? '').trim();
 
 // The card is a plain container; only the NAME links (photos linking too
@@ -88,6 +94,13 @@ const currentPosition = (person.current_position ?? '').trim();
         isAlum && currentPosition && (
           <p class="text-ink-3 text-xs mt-2 font-mono uppercase tracking-wider truncate" style="line-height: 1;">
             Now: {currentPosition}
+          </p>
+        )
+      }
+      {
+        isIncoming && joining && (
+          <p class="text-ink-3 text-xs mt-2 font-mono uppercase tracking-wider truncate" style="line-height: 1;">
+            Joining: {joining}
           </p>
         )
       }

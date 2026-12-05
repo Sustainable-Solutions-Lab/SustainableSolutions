@@ -43,6 +43,16 @@ const sections = [
     members: all.filter((p) => p.status === 'current' && p.unit === 'ciu'),
   },
   {
+    // People who have accepted a position but not started (status
+    // "incoming" in the People sheet). Small cards, in join-date order.
+    id: 'incoming',
+    label: 'Incoming',
+    members: all
+      .filter((p) => p.status === 'incoming')
+      .slice()
+      .sort((a, b) => (a.joined_date ?? '9999').localeCompare(b.joined_date ?? '9999')),
+  },
+  {
     id: 'alumni',
     label: 'Alumni',
     members: all.filter((p) => p.status === 'alumni'),

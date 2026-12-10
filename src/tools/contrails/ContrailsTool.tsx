@@ -108,6 +108,45 @@ function pctColor(p: number): string {
   return '#66C2A5';
 }
 
+// Percentile colors for TEXT, readable on the current background: the
+// scale's darkest red vanishes on ink and its pale greens and orange on
+// paper. Same shades as the Google Flights extension.
+function pctText(p: number, dark: boolean): string {
+  if (dark) {
+    return p >= 90 ? '#ff8fa3' : p >= 75 ? '#f4757f' : p >= 50 ? '#f6a45c' : p >= 25 ? '#9fd9a2' : '#7ee0c0';
+  }
+  return p >= 90 ? '#9E0142' : p >= 75 ? '#D53E4F' : p >= 50 ? '#C2570F' : p >= 25 ? '#4f8f5c' : '#2c8767';
+}
+
+// Filled percentile chip: scale color behind, white or ink text on top,
+// so it reads the same in light and dark mode.
+function PctChip({ p, className = '' }: { p: number; className?: string }) {
+  const bg = pctColor(p);
+  const light = p < 75;
+  return (
+    <span
+      className={`inline-block rounded-sm px-1.5 align-middle font-normal leading-tight ${className}`}
+      style={{ background: bg, color: light ? '#1b1b22' : '#fff', paddingTop: 2, paddingBottom: 2 }}
+    >
+      {fmtPct(p)}
+    </span>
+  );
+}
+
+// Tracks the site theme (html[data-theme="dark"]), which can flip at runtime.
+function useDarkTheme(): boolean {
+  const [dark, setDark] = useState(false);
+  useEffect(() => {
+    const el = document.documentElement;
+    const read = () => setDark(el.getAttribute('data-theme') === 'dark');
+    read();
+    const mo = new MutationObserver(read);
+    mo.observe(el, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => mo.disconnect();
+  }, []);
+  return dark;
+}
+
 function durationMin(iso?: string): number | null {
   const m = iso?.match(/P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?/);
   if (!m) return null;
@@ -566,6 +605,7 @@ function FlightMap({
 // eyebrow and title come from the Tools sheet row (via contrails.astro) so
 // sheet edits reach the tool page; the literals are fallbacks
 export default function ContrailsTool({ eyebrow = 'Interactive model', title = 'Predicting contrails at booking' }: { eyebrow?: string | null; title?: string | null } = {}) {
+  const dark = useDarkTheme();
   const [mode, setMode] = useState<'route' | 'flightno'>(
     QS.get('o') && !QS.get('fn') ? 'route' : 'flightno');
   const [flightNo, setFlightNo] = useState(QS.get('fn') ?? 'UA 901');
@@ -1153,7 +1193,7 @@ export default function ContrailsTool({ eyebrow = 'Interactive model', title = '
             <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
               <div>
                 <span className="font-mono text-[11px] uppercase tracking-wider opacity-60">Contrail-warming percentile</span>
-                <div className="text-4xl" style={{ color: pctColor(result.percentile) }}>
+                <div className="text-4xl" style={{ color: pctText(result.percentile, dark) }}>
                   {result.percentile.toFixed(0)}
                   <span className="text-xl opacity-70">/100</span>
                 </div>
@@ -1210,7 +1250,7 @@ export default function ContrailsTool({ eyebrow = 'Interactive model', title = '
                     <span
                       key={a.icao}
                       className={`rounded-sm border px-2 py-1 font-mono text-xs ${a.icao === result.aircraft ? 'border-rule-strong font-bold' : 'border-rule opacity-80'}`}
-                      style={{ color: pctColor(a.percentile) }}
+                      style={{ color: pctText(a.percentile, dark) }}
                     >
                       {a.icao} · {a.percentile.toFixed(0)}
                     </span>
@@ -1271,9 +1311,7 @@ export default function ContrailsTool({ eyebrow = 'Interactive model', title = '
                       ? `Your flight · likely ${origMatch.legs[0].carrier}`
                       : 'Your flight'}
                   <span className="ml-2 font-normal opacity-70">{result.origin} → {result.dest}</span>
-                  <span className="ml-3 font-normal" style={{ color: pctColor(result.percentile) }}>
-                    {fmtPct(result.percentile)}
-                  </span>
+                  <PctChip p={result.percentile} className="ml-3 text-xs" />
                 </span>
                 <span className="font-mono text-xs opacity-70">
                   {date} · {origMatch ? origMatch.dep_local.slice(11) : time}
@@ -1373,9 +1411,7 @@ export default function ContrailsTool({ eyebrow = 'Interactive model', title = '
                           <span className="ml-2 font-normal opacity-70">
                             {f.legs[0].from}{f.legs.slice(1).map((l) => ` → ${l.from}`).join('')} → {f.legs[f.legs.length - 1].to}
                           </span>
-                          <span className="ml-3 font-normal" style={{ color: pctColor(f.itin_percentile ?? f.worst_leg_percentile) }}>
-                            {fmtPct(f.itin_percentile ?? f.worst_leg_percentile)}
-                          </span>
+                          <PctChip p={f.itin_percentile ?? f.worst_leg_percentile} className="ml-3 text-xs" />
                           {f.total_kg_per_pax <= poolMinKg + 0.5 && (
                             <span
                               className="ml-3 my-1 inline-block rounded-sm border align-middle font-mono text-[10px] font-normal uppercase tracking-wider leading-none"

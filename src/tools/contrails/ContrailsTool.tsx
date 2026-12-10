@@ -841,14 +841,14 @@ export default function ContrailsTool({ eyebrow = 'Interactive model', title = '
     const out: Record<string, { top: string; sub: string }> = {};
     if (result) {
       out.main = {
-        top: `Your flight · ${fmtKg(result.expected_co2e_kg_per_pax)}/passenger`,
+        top: `Your flight · ${fmtPct(result.percentile)}`,
         sub: `${cityOf(result.origin)} → ${cityOf(result.dest)}`,
       };
     }
     topAlts.forEach((f, i) => {
       const chain = [f.legs[0].from, ...f.legs.map((l) => l.to)];
       out[`alt${i}`] = {
-        top: `${f.legs.map((l) => l.carrier).join('·')} · ${fmtKg(f.total_kg_per_pax)}/passenger${f.price_usd > 0 ? ` · $${f.price_usd.toFixed(0)}` : ''}`,
+        top: `${f.legs.map((l) => l.carrier).join('·')} · ${fmtPct(f.itin_percentile ?? f.worst_leg_percentile)}${f.price_usd > 0 ? ` · $${f.price_usd.toFixed(0)}` : ''}`,
         sub: chain.map(cityOf).join(' → '),
       };
     });

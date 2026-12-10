@@ -409,6 +409,20 @@ function FlightMap({
     }
   }
   const svgRef = useRef<SVGSVGElement>(null);
+  // The drawing is W units wide but stretched to the column, so text in
+  // drawing units grows with the screen. fs(px) converts a screen size in
+  // CSS pixels to drawing units for the current rendered width.
+  const [unitsPerPx, setUnitsPerPx] = useState(1);
+  useEffect(() => {
+    const el = svgRef.current;
+    if (!el) return;
+    const update = () => { const w = el.getBoundingClientRect().width; if (w > 0) setUnitsPerPx(W / w); };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const fs = (px: number) => px * unitsPerPx;
   const pick = (e: React.MouseEvent): string | null => {
     const svg = svgRef.current;
     if (!svg) return null;
@@ -472,7 +486,7 @@ function FlightMap({
           <g key={`via-${i}`} pointerEvents="none" opacity={dimmed ? 0.35 : 1}>
             <circle cx={px(v.ll[1])} cy={py(v.ll[0])} r={hovered ? 4.5 : 3.5} fill={v.color} stroke="var(--paper, #fff)" strokeWidth={1} />
             {hovered && (
-              <text x={px(v.ll[1])} y={py(v.ll[0]) - 7} textAnchor="middle" fontSize={10} fontFamily="var(--font-mono, monospace)" fill="currentColor">
+              <text x={px(v.ll[1])} y={py(v.ll[0]) - fs(7)} textAnchor="middle" fontSize={fs(10)} fontFamily="var(--font-mono, monospace)" fill="currentColor">
                 {v.code}
               </text>
             )}
@@ -489,20 +503,20 @@ function FlightMap({
           { c: '#D53E4F', from: 75, to: 90 },
           { c: '#9E0142', from: 90, to: 100 },
         ];
-        const bw = 150;
+        const bw = fs(170);
         const bx0 = (W - bw) / 2;
-        const by0 = H - 30;
+        const by0 = H - fs(30);
         return (
           <g pointerEvents="none">
-            <rect x={bx0 - 6} y={by0 - 16} width={bw + 12} height={40} rx={3} fill="var(--paper, #fff)" opacity={0.82} />
-            <text x={bx0} y={by0 - 5} fontSize={9} fontFamily="var(--font-mono, monospace)" fill="currentColor" opacity={0.7}>
+            <rect x={bx0 - fs(8)} y={by0 - fs(17)} width={bw + fs(16)} height={fs(42)} rx={fs(3)} fill="var(--paper, #fff)" opacity={0.82} />
+            <text x={bx0} y={by0 - fs(5)} fontSize={fs(9.5)} fontFamily="var(--font-mono, monospace)" fill="currentColor" opacity={0.7}>
               WARMING PERCENTILE
             </text>
             {segsBar.map((sb) => (
-              <rect key={sb.c} x={bx0 + (sb.from / 100) * bw} y={by0} width={((sb.to - sb.from) / 100) * bw} height={7} fill={sb.c} />
+              <rect key={sb.c} x={bx0 + (sb.from / 100) * bw} y={by0} width={((sb.to - sb.from) / 100) * bw} height={fs(7)} fill={sb.c} />
             ))}
             {[0, 25, 50, 75, 90, 100].map((t) => (
-              <text key={t} x={bx0 + (t / 100) * bw} y={by0 + 17} textAnchor="middle" fontSize={8.5} fontFamily="var(--font-mono, monospace)" fill="currentColor" opacity={0.7}>
+              <text key={t} x={bx0 + (t / 100) * bw} y={by0 + fs(17)} textAnchor="middle" fontSize={fs(9.5)} fontFamily="var(--font-mono, monospace)" fill="currentColor" opacity={0.7}>
                 {t}
               </text>
             ))}
@@ -511,8 +525,8 @@ function FlightMap({
       })()}
       {[{ ll: main.from, code: main.codes[0] }, { ll: main.to, code: main.codes[1] }].map((e) => (
         <g key={e.code}>
-          <circle cx={px(e.ll[1])} cy={py(e.ll[0])} r={4} fill="currentColor" />
-          <text x={px(e.ll[1])} y={py(e.ll[0]) - 8} textAnchor="middle" fontSize={11} fontFamily="var(--font-mono, monospace)" fill="currentColor" fontWeight={700}>
+          <circle cx={px(e.ll[1])} cy={py(e.ll[0])} r={fs(4)} fill="currentColor" />
+          <text x={px(e.ll[1])} y={py(e.ll[0]) - fs(8)} textAnchor="middle" fontSize={fs(11)} fontFamily="var(--font-mono, monospace)" fill="currentColor" fontWeight={700}>
             {e.code}
           </text>
         </g>
@@ -527,17 +541,19 @@ function FlightMap({
         const mid = all[Math.floor(all.length / 2)];
         const cx = px(mid[1]);
         const cy = py(mid[0]);
-        const w = Math.max(label.top.length, label.sub.length) * 6.2 + 14;
+        // sizes in screen px via fs(); mono glyphs are ~0.6 em wide
+        const w = fs(Math.max(label.top.length * 11, label.sub.length * 10) * 0.6 + 16);
+        const hgt = fs(36);
         const bx = Math.min(Math.max(cx - w / 2, 4), W - w - 4);
-        const by = cy > 52 ? cy - 44 : cy + 14;
+        const by = cy > hgt + fs(16) ? cy - hgt - fs(10) : cy + fs(14);
         return (
           <g pointerEvents="none">
-            <circle cx={cx} cy={cy} r={4} fill={a.color} stroke="var(--paper, #fff)" strokeWidth={1.5} />
-            <rect x={bx} y={by} width={w} height={34} rx={3} fill="var(--paper, #fff)" stroke={a.color} strokeWidth={1} />
-            <text x={bx + 7} y={by + 14} fontSize={10.5} fontFamily="var(--font-mono, monospace)" fill="currentColor">
+            <circle cx={cx} cy={cy} r={fs(4)} fill={a.color} stroke="var(--paper, #fff)" strokeWidth={fs(1.5)} />
+            <rect x={bx} y={by} width={w} height={hgt} rx={fs(3)} fill="var(--paper, #fff)" stroke={a.color} strokeWidth={fs(1)} />
+            <text x={bx + fs(8)} y={by + fs(15)} fontSize={fs(11)} fontFamily="var(--font-mono, monospace)" fill="currentColor">
               {label.top}
             </text>
-            <text x={bx + 7} y={by + 27} fontSize={10} fontFamily="var(--font-mono, monospace)" fill="currentColor" opacity={0.75}>
+            <text x={bx + fs(8)} y={by + fs(29)} fontSize={fs(10)} fontFamily="var(--font-mono, monospace)" fill="currentColor" opacity={0.75}>
               {label.sub}
             </text>
           </g>

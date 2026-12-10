@@ -105,8 +105,17 @@ function fmtDelta(min: number, kind: 'dep' | 'dur'): string {
   return `${t} ${min < 0 ? 'shorter' : 'longer'}`;
 }
 
+// Round to the nearest 1% of the value (3 significant figures, but never
+// finer than minStep): the model cannot support more precision than that.
+function round1pct(x: number, minStep = 1): number {
+  const a = Math.abs(x);
+  if (a === 0) return 0;
+  const step = Math.max(minStep, 10 ** (Math.floor(Math.log10(a)) - 2));
+  return Number((Math.round(x / step) * step).toFixed(minStep < 1 ? 1 : 0));
+}
+
 function fmtKg(kg: number): string {
-  return `${Math.round(kg)} kg${kg < 0 ? ' (cooling)' : ''}`;
+  return `${round1pct(kg).toLocaleString('en-US')} kg${kg < 0 ? ' (cooling)' : ''}`;
 }
 
 function fmtMin(min: number): string {
@@ -1111,14 +1120,14 @@ export default function ContrailsTool({ eyebrow = 'Interactive model', title = '
               </div>
               <div>
                 <span className="font-mono text-[11px] uppercase tracking-wider opacity-60">Expected contrail-only warming</span>
-                <div className="text-2xl">
-                  {Math.round(result.expected_co2e_kg_per_pax)}{' '}
-                  <span className="text-base opacity-70">
+                <div className="text-xl">
+                  {round1pct(result.expected_co2e_kg_per_pax).toLocaleString('en-US')}{' '}
+                  <span className="text-sm opacity-70">
                     kg CO₂-eq / passenger{result.expected_co2e_kg_per_pax < 0 ? ' (cooling)' : ''}
                   </span>
                 </div>
                 <span className="font-mono text-[11px] opacity-50">
-                  aircraft total ≈ {result.expected_co2e_t_per_flight.toFixed(1)} t · assumes {Math.round(result.pax_assumed ?? 140)} passengers
+                  aircraft total ≈ {round1pct(result.expected_co2e_t_per_flight, 0.1).toLocaleString('en-US')} t · assumes {Math.round(result.pax_assumed ?? 140)} passengers
                 </span>
               </div>
               {result.flagged_top10 && (
@@ -1359,7 +1368,7 @@ export default function ContrailsTool({ eyebrow = 'Interactive model', title = '
                         })()}
                       </div>
                       <div className="ml-auto flex flex-col items-end gap-0.5 text-right font-mono text-[11px]">
-                        <span style={{ color: '#66C2A5' }}>{dt.toFixed(0)} kg CO₂e vs yours</span>
+                        <span style={{ color: '#66C2A5' }}>{round1pct(dt).toLocaleString('en-US')} kg CO₂e vs yours</span>
                         {Number.isFinite(dDep) && <span className="opacity-75">{fmtDelta(dDep, 'dep')}</span>}
                         {dDur !== null && (
                           <span className="opacity-75">

@@ -1,8 +1,9 @@
 # Contrail check — Google Flights extension (unpacked)
 
-Auto-badges every Google Flights result with predicted contrail warming
-(kg CO2e per passenger), using the lab's schedule-only model via the
-`?batch=1` API.
+Auto-badges every Google Flights result with its predicted contrail-warming
+percentile among all flights (the info card adds the comparison with the
+other itineraries shown and a rough kg CO2e per passenger), using the lab's
+schedule-only model via the `?batch=1` API.
 
 ## Install (Arc or Chrome)
 

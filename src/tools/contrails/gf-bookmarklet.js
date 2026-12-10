@@ -3,8 +3,10 @@
  *
  * Parses each result row's aria-label (far more stable than Google's
  * generated CSS classes), scores every itinerary in one batch call to the
- * lab's contrails API, and pins a colored kg-CO2e-per-passenger badge on
- * each row. Percentile color scale matches the booking tool. Re-running
+ * lab's contrails API, and pins a colored badge on each row giving the
+ * flight's contrail-warming percentile among all flights (the rank carries
+ * the model's skill; the kg CO2e magnitude is shown only as a rough size in
+ * the info card). Percentile color thresholds match the booking tool. Re-running
  * refreshes badges in place (safe after Google re-renders the list).
  *
  * The instructions page URL-encodes this file into a javascript: link at
@@ -113,14 +115,24 @@
         return !!mch && 0.299 * mch[0] + 0.587 * mch[1] + 0.114 * mch[2] < 128;
       } catch (e) { return false; }
     })();
-    var grade = function (kg) {
+    // thresholds as pctColor() in ContrailsTool.tsx; darker text shades
+    var grade = function (p) {
       if (dark) {
-        return kg > 900 ? '#ff8fa3' : kg > 400 ? '#f4757f' : kg > 150 ? '#f6a45c'
-          : kg > 50 ? '#e0c46a' : kg > -25 ? '#9fd9a2' : '#7ee0c0';
+        return p >= 90 ? '#ff8fa3' : p >= 75 ? '#f4757f' : p >= 50 ? '#f6a45c'
+          : p >= 25 ? '#9fd9a2' : '#7ee0c0';
       }
-      return kg > 900 ? '#9E0142' : kg > 400 ? '#D53E4F' : kg > 150 ? '#E06D1F'
-        : kg > 50 ? '#B08C00' : kg > -25 ? '#5da26b' : '#2c8767';
+      return p >= 90 ? '#9E0142' : p >= 75 ? '#D53E4F' : p >= 50 ? '#E06D1F'
+        : p >= 25 ? '#5da26b' : '#2c8767';
     };
+    // "worse than 97% of flights" / "better than 80% of flights"
+    var rankText = function (p) {
+      var q = Math.max(1, Math.min(99, Math.round(p)));
+      return q >= 50 ? 'worse than ' + q + '% of flights'
+        : 'better than ' + (100 - q) + '% of flights';
+    };
+    // lowest predicted contrail warming among the itineraries on this page
+    var okRes = j.results.filter(function (r) { return !r.error; });
+    var bestKg = okRes.length ? Math.min.apply(null, okRes.map(function (r) { return r.kg_pax; })) : null;
     var pillBg = function (hex) {
       var n = parseInt(hex.slice(1), 16);
       return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' +
@@ -172,15 +184,16 @@
       } else {
         line.style.cssText = 'position:absolute;z-index:2;white-space:nowrap;right:14px;bottom:8px;';
       }
-      var kg = Math.round(res.kg_pax);
-      var pc = (!res.error && gkg) ? Math.round((100 * res.kg_pax) / gkg) : null;
+      // rough size rounded to the nearest 1% (3 significant figures)
+      var kg = Math.abs(res.kg_pax) < 100 ? Math.round(res.kg_pax)
+        : (function (x) { var st = Math.pow(10, Math.floor(Math.log10(Math.abs(x))) - 2); return Math.round(x / st) * st; })(res.kg_pax);
       var txt, color;
       if (res.error) {
         txt = 'contrails n/a';
         color = '#9aa0a6';
       } else {
-        txt = (kg > 0 ? '+' : '') + kg + ' kg CO\u2082e contrails';
-        color = grade(res.kg_pax);
+        txt = 'Contrails: ' + rankText(res.p);
+        color = grade(res.p);
       }
       line.textContent = '';
       var span = document.createElement('span');
@@ -210,7 +223,7 @@
           return e;
         };
         pop.textContent = '';
-        var valColor = res.error ? TH.body : grade(res.kg_pax);
+        var valColor = res.error ? TH.body : grade(res.p);
         // caret pointing up at the info icon (positioned after layout below)
         var caret = mk('div', 'position:absolute;top:-6px;width:12px;height:12px;transform:rotate(45deg);box-shadow:-2px -2px 2px rgba(0,0,0,.08);background:' + TH.card + ';');
         pop.appendChild(caret);
@@ -231,13 +244,30 @@
           vals.appendChild(mk('div', 'font:500 14px Roboto,Arial,sans-serif;color:' + TH.body + ';', 'No prediction'));
           vals.appendChild(mk('div', 'font:400 12px Roboto,Arial,sans-serif;color:' + TH.body + ';margin-top:2px;', res.error));
         } else {
+          var rt = rankText(res.p);
           vals.appendChild(mk('div', 'font:500 15px Roboto,Arial,sans-serif;color:' + valColor + ';',
-            (kg > 0 ? '+' : '') + kg + ' kg CO\u2082e' + (kg < 0 ? ' (cooling)' : '')));
+            rt.charAt(0).toUpperCase() + rt.slice(1)));
           vals.appendChild(mk('div', 'font:400 12px Roboto,Arial,sans-serif;color:' + valColor + ';margin-top:2px;',
-            Math.round(res.p) + '/100 contrail-warming percentile'));
+            Math.round(res.p) + '/100 contrail-warming percentile' + (kg < 0 ? ' (net cooling)' : '')));
         }
         box.appendChild(vals);
         pop.appendChild(box);
+        // relative to the other itineraries on this page (differences under
+        // 20 kg or 10% are within the model's noise, as in the booking tool)
+        if (!res.error && okRes.length > 1) {
+          var rel;
+          var gap = res.kg_pax - bestKg;
+          if (gap < Math.max(20, 0.1 * Math.abs(res.kg_pax))) {
+            rel = 'Among the lowest contrail warming of the ' + okRes.length + ' itineraries shown.';
+          } else if (bestKg <= 0.1 * res.kg_pax) {
+            rel = 'Another itinerary shown here has little or no predicted contrail warming.';
+          } else {
+            var ratio = res.kg_pax / bestKg;
+            rel = 'About ' + (ratio < 10 ? ratio.toFixed(1) : Math.round(ratio)) +
+              '\u00d7 the contrail warming of the lowest itinerary shown here.';
+          }
+          pop.appendChild(mk('div', 'color:' + TH.title + ';margin-bottom:10px;', rel));
+        }
         // where the number comes from
         pop.appendChild(mk('div', 'color:' + TH.body + ';margin-bottom:10px;',
           'Predicted warming from this itinerary\u2019s condensation trails, per passenger, estimated from its schedule (route, timing, season' +
@@ -247,6 +277,11 @@
           for (var wi = 0; wi < res.why.length; wi++) {
             pop.appendChild(mk('div', 'color:' + TH.body + ';margin-bottom:6px;', res.why[wi] + '.'));
           }
+        }
+        if (!res.error) {
+          pop.appendChild(mk('div', 'color:' + TH.muted + ';font-size:12px;margin-bottom:10px;',
+            'Rough size: ' + (kg > 0 ? '+' : '') + kg.toLocaleString() +
+            ' kg CO\u2082e per passenger. Converting contrail warming to CO\u2082-equivalents is uncertain; the ranking is more reliable than the magnitude.'));
         }
         var att = mk('div', 'color:' + TH.body + ';');
         att.appendChild(document.createTextNode('Prediction from the '));

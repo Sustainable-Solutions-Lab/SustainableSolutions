@@ -71,10 +71,18 @@ ALIASES = {
     "tribhuvan": "KTM", "hazrat shahjalal": "DAC", "wattay": "VTE",
     "phnom penh": "PNH", "juanda": "SUB", "ngurah rai": "DPS",
     "auckland": "AKL", "christchurch": "CHC", "wellington": "WLG",
+    # Google Flights display names that differ from our records
+    "detroit metropolitan": "DTW", "detroit metropolitan wayne county": "DTW",
+    "humberto delgado": "LIS", "minneapolis saint paul": "MSP",
+    "san jose mineta": "SJC", "mineta san jose": "SJC",
+    "boston logan": "BOS", "tokyo haneda": "HND", "tokyo narita": "NRT",
 }
 
 
 def norm(s: str) -> str:
+    # dashes, slashes and quotes of any script become spaces BEFORE ASCII
+    # folding; otherwise "Seattle–Tacoma" (en dash) folds to "seattletacoma"
+    s = "".join(" " if unicodedata.category(c)[0] in "PZS" else c for c in s)
     s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode()
     s = re.sub(r"[^a-z0-9 ]", " ", s.lower())
     return re.sub(r"\s+", " ", s).strip()

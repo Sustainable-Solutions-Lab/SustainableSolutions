@@ -74,6 +74,23 @@ const API = '/api/contrails';
 // bump when the API response schema changes: busts stale CDN-cached responses
 const SV = 'sv=10';
 
+// A cold function instance takes several seconds to load the model and
+// route tables, and the first requests after a deploy can come back as
+// Vercel's plain-text 500/502/504 page. Retry those a few times with a
+// growing wait; other statuses (503 = flight search not connected, 4xx)
+// pass straight through.
+async function apiFetch(url: string, tries = 4): Promise<Response> {
+  for (let i = 0; ; i++) {
+    try {
+      const r = await fetch(url);
+      if (![500, 502, 504].includes(r.status) || i >= tries - 1) return r;
+    } catch (e) {
+      if (i >= tries - 1) throw e;
+    }
+    await new Promise((res) => setTimeout(res, 1500 * (i + 1)));
+  }
+}
+
 // Shareable links: the assessment is encoded in the query string, so a
 // copied URL reproduces the exact flight for the recipient.
 const QS = typeof window !== 'undefined'
@@ -116,6 +133,13 @@ function round1pct(x: number, minStep = 1): number {
 
 function fmtKg(kg: number): string {
   return `${round1pct(kg).toLocaleString('en-US')} kg${kg < 0 ? ' (cooling)' : ''}`;
+}
+
+// Contrail-warming percentile as an ordinal: 86 -> "86th percentile"
+function fmtPct(p: number): string {
+  const q = Math.max(1, Math.min(99, Math.round(p)));
+  const sfx = q % 100 >= 11 && q % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][q % 10] ?? 'th';
+  return `${q}${sfx} percentile`;
 }
 
 function fmtMin(min: number): string {
@@ -563,7 +587,7 @@ export default function ContrailsTool({ eyebrow = 'Interactive model', title = '
   const [panelOpen, setPanelOpen] = useState(false);
 
   useEffect(() => {
-    fetch(`${API}?meta=1&${SV}`)
+    apiFetch(`${API}?meta=1&${SV}`)
       .then((r) => r.json())
       .then((m) => setGlobalTypes((m.aircraft ?? []).map((a: { icao: string }) => a.icao)))
       .catch(() => setGlobalTypes(['B738', 'A320', 'B789', 'A359', 'B77W']));
@@ -584,7 +608,7 @@ export default function ContrailsTool({ eyebrow = 'Interactive model', title = '
       return;
     }
     let stale = false;
-    fetch(`${API}?route=1&origin=${origin}&dest=${dest}&${SV}`)
+    apiFetch(`${API}?route=1&origin=${origin}&dest=${dest}&${SV}`)
       .then((r) => r.json())
       .then((info: RouteInfo) => {
         if (stale) return;
@@ -627,7 +651,7 @@ export default function ContrailsTool({ eyebrow = 'Interactive model', title = '
         // pad the fetch by an hour: the pool filter recenters the exact
         // window on the matched bookable departure, which can sit a few
         // minutes off the schedule time this search is centered on
-        const fr = await fetch(`${API}?flights=1&origin=${o}&dest=${d}&date=${date}&flex_h=${Math.min(flex + 1, 72)}&time=${t}&${SV}`);
+        const fr = await apiFetch(`${API}?flights=1&origin=${o}&dest=${d}&date=${date}&flex_h=${Math.min(flex + 1, 72)}&time=${t}&${SV}`);
         if (fr.status === 503) setFlightsNote('Flight search not yet connected for this deployment.');
         else {
           const fb = await fr.json();
@@ -675,7 +699,7 @@ export default function ContrailsTool({ eyebrow = 'Interactive model', title = '
       let o = origin, d = dest, t = time, ac = aircraft;
       if (mode === 'flightno') {
         const fnClean = flightNo.toUpperCase().replace(/\s/g, '');
-        const rr = await fetch(`${API}?flightno=${encodeURIComponent(flightNo)}&${SV}`);
+        const rr = await apiFetch(`${API}?flightno=${encodeURIComponent(flightNo)}&${SV}`);
         const rb = await rr.json();
         if (rb.found) {
           o = rb.origin; d = rb.dest; t = rb.time_local;
@@ -686,7 +710,7 @@ export default function ContrailsTool({ eyebrow = 'Interactive model', title = '
         } else {
           // numbers missing from the 2025 table: look the
           // flight up in live inventory on the selected route/date
-          const lr = await fetch(`${API}?resolve_live=1&fn=${encodeURIComponent(fnClean)}&origin=${origin}&dest=${dest}&date=${date}&${SV}`);
+          const lr = await apiFetch(`${API}?resolve_live=1&fn=${encodeURIComponent(fnClean)}&origin=${origin}&dest=${dest}&date=${date}&${SV}`);
           const lb = await lr.json();
           if (lb.found) {
             o = lb.origin; d = lb.dest; t = lb.time_local;
@@ -701,7 +725,7 @@ export default function ContrailsTool({ eyebrow = 'Interactive model', title = '
         }
       }
       const q = new URLSearchParams({ origin: o, dest: d, date, time: t, aircraft: ac });
-      const r = await fetch(`${API}?${q}&${SV}`);
+      const r = await apiFetch(`${API}?${q}&${SV}`);
       const body: ScoreResult = await r.json();
       if (!r.ok || body.error) throw new Error(body.error ?? `HTTP ${r.status}`);
       setResult(body);
@@ -1232,7 +1256,7 @@ export default function ContrailsTool({ eyebrow = 'Interactive model', title = '
                       : 'Your flight'}
                   <span className="ml-2 font-normal opacity-70">{result.origin} → {result.dest}</span>
                   <span className="ml-3 font-normal" style={{ color: pctColor(result.percentile) }}>
-                    {fmtKg(result.expected_co2e_kg_per_pax)}
+                    {fmtPct(result.percentile)}
                   </span>
                 </span>
                 <span className="font-mono text-xs opacity-70">
@@ -1334,7 +1358,7 @@ export default function ContrailsTool({ eyebrow = 'Interactive model', title = '
                             {f.legs[0].from}{f.legs.slice(1).map((l) => ` → ${l.from}`).join('')} → {f.legs[f.legs.length - 1].to}
                           </span>
                           <span className="ml-3 font-normal" style={{ color: pctColor(f.itin_percentile ?? f.worst_leg_percentile) }}>
-                            {fmtKg(f.total_kg_per_pax)}
+                            {fmtPct(f.itin_percentile ?? f.worst_leg_percentile)}
                           </span>
                           {f.total_kg_per_pax <= poolMinKg + 0.5 && (
                             <span

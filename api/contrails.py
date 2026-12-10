@@ -553,13 +553,26 @@ def _resolve_air(label):
     s = str(label).strip()
     if len(s) == 3 and s.isalpha() and s.upper() in _airports:
         return s.upper()
+    s = "".join(" " if unicodedata.category(c)[0] in "PZS" else c for c in s)
     s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode()
     s = re.sub(r"[^a-z0-9 ]", " ", s.lower())
     s = re.sub(r"\s+", " ", s).strip()
     if s in _airnames:
         return _airnames[s]
-    stripped = " ".join(t for t in s.split() if t not in _NAME_STOP)
-    return _airnames.get(stripped)
+    toks = [t for t in s.split() if t not in _NAME_STOP]
+    stripped = " ".join(toks)
+    if stripped in _airnames:
+        return _airnames[stripped]
+    # Google's names combine city and airport ("Boston Logan", "Paris
+    # Charles de Gaulle", "Seattle Tacoma"): try shorter runs of the
+    # words, longest first, then left to right, so the most specific
+    # phrase in the table wins.
+    for n in range(len(toks) - 1, 0, -1):
+        for i in range(len(toks) - n + 1):
+            hit = _airnames.get(" ".join(toks[i:i + n]))
+            if hit:
+                return hit
+    return None
 
 
 def batch_score(payload):

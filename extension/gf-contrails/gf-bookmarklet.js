@@ -86,9 +86,17 @@
     // flights" lists can be longer, so fetch in sequential chunks
     var j = { results: [] };
     for (var ci = 0; ci < items.length; ci += 50) {
-      var r = await fetch(API + '?batch=1&sv=7&q=' +
-        encodeURIComponent(JSON.stringify({ air: air, f: items.slice(ci, ci + 50) })));
-      var jc = await r.json();
+      var url = API + '?batch=1&sv=7&q=' +
+        encodeURIComponent(JSON.stringify({ air: air, f: items.slice(ci, ci + 50) }));
+      // a cold API instance can answer the first calls after a deploy with
+      // a plain-text 500/502/504 page: retry those with a growing wait
+      var r, jc;
+      for (var tr = 0; ; tr++) {
+        r = await fetch(url);
+        if ([500, 502, 504].indexOf(r.status) < 0 || tr >= 3) break;
+        await new Promise(function (ok) { setTimeout(ok, 1500 * (tr + 1)); });
+      }
+      try { jc = await r.json(); } catch (e) { jc = {}; }
       if (!r.ok || !jc.results) { say('Contrails API error: ' + (jc.error || r.status)); return; }
       j.results = j.results.concat(jc.results);
     }

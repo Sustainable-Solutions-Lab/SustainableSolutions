@@ -126,7 +126,7 @@ function PctChip({ p, className = '' }: { p: number; className?: string }) {
   return (
     <span
       className={`inline-block rounded-sm px-1.5 align-middle font-normal leading-tight ${className}`}
-      style={{ background: bg, color: light ? '#1b1b22' : '#fff', paddingTop: 2, paddingBottom: 2 }}
+      style={{ background: bg, color: light ? '#1b1b22' : '#fff', paddingTop: 2, paddingBottom: 2, position: 'relative', top: -3 }}
     >
       {fmtPct(p)}
     </span>
@@ -1193,7 +1193,7 @@ export default function ContrailsTool({ eyebrow = 'Interactive model', title = '
             <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
               <div>
                 <span className="font-mono text-[11px] uppercase tracking-wider opacity-60">Contrail-warming percentile</span>
-                <div className="text-4xl" style={{ color: pctText(result.percentile, dark) }}>
+                <div className="text-4xl" style={{ color: pctColor(result.percentile) }}>
                   {result.percentile.toFixed(0)}
                   <span className="text-xl opacity-70">/100</span>
                 </div>

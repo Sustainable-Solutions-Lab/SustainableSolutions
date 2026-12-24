@@ -483,12 +483,12 @@ async function main() {
 
       if (auto && !usedAutos.has(auto)) {
         usedAutos.add(auto)
-        out.push(buildMergedRow(auto, sheetRow, counts, localSummaryByDoi))
+        out.push(withExtras(buildMergedRow(auto, sheetRow, counts, localSummaryByDoi), sheetRow))
       } else {
         // No Scholar match — preserve the sheet row as-is. (In-press papers,
         // book chapters, anything the user added manually.)
         counts.sheetOnly++
-        out.push(buildPassthroughRow(sheetRow))
+        out.push(withExtras(buildPassthroughRow(sheetRow), sheetRow))
       }
     }
     // Append Scholar papers not yet in the sheet (newly published)
@@ -502,7 +502,17 @@ async function main() {
     for (const a of autos) out.push(buildMergedRow(a, null, counts, localSummaryByDoi))
   }
 
-  const csvRows = [HEADERS, ...out.map((r) => HEADERS.map((h) => r[h]))]
+  // Sheet columns this script does not manage (e.g. the cv_* columns that the
+  // CV generator reads) are carried through unchanged, after the known ones.
+  const extra = sheetRows && sheetRows.length > 0
+    ? Object.keys(sheetRows[0]).filter((h) => h && !HEADERS.includes(h))
+    : []
+  function withExtras(row, sheetRow) {
+    for (const h of Object.keys(sheetRow || {})) if (!HEADERS.includes(h)) row[h] = sheetRow[h]
+    return row
+  }
+  const cols = [...HEADERS, ...extra]
+  const csvRows = [cols, ...out.map((r) => cols.map((h) => r[h] ?? ''))]
   const csv = csvRows.map((r) => r.map(csvCell).join(',')).join('\n') + '\n'
   await writeFile(CSV_OUT, csv)
   await writeFile(JSON_OUT, JSON.stringify(out, null, 2))
